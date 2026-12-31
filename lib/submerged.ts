@@ -1,0 +1,70 @@
+import Criterion from '@civ-clone/core-rule/Criterion';
+import DetectsSubmerged from '@civ-clone/base-unit-trait-detects-submerged/DetectsSubmerged';
+import Effect from '@civ-clone/core-rule/Effect';
+import Game from '@civ-clone/core-game/Game';
+import Player from '@civ-clone/core-player/Player';
+import Seen from '../Rules/Seen';
+import Submerged from '@civ-clone/base-unit-trait-submerged/Submerged';
+import Tile from '@civ-clone/core-world/Tile';
+import Unit from '@civ-clone/core-unit/Unit';
+
+/** What the rules here read. */
+export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
+
+/** How far off a detector is looked for: no unit sees further than two tiles, and a modifier may add another. */
+export const FURTHEST_SIGHT = 3;
+
+/**
+ * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
+ *  anybody to see.
+ */
+export const submergedVessel = (
+  unit: Unit,
+  { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>
+): Unit | null => {
+  const vessel = transports.hasUnit(unit)
+    ? (transports.getByUnit(unit).transport() as unknown as Unit)
+    : unit;
+
+  return vessel.hasTrait(Submerged) && cities.getByTile(vessel.tile()) === null
+    ? vessel
+    : null;
+};
+
+/** Whether a unit of `player`'s that detects what is submerged has `tile` in sight. */
+export const detects = (
+  player: Player,
+  tile: Tile,
+  units: Pick<Game['units'], 'getByTile'>
+): boolean =>
+  tile
+    .getSurroundingArea(FURTHEST_SIGHT)
+    .entries()
+    .some((other: Tile) =>
+      units
+        .getByTile(other)
+        .some(
+          (unit: Unit) =>
+            unit.player() === player &&
+            unit.hasTrait(DetectsSubmerged) &&
+            other.getSurroundingArea(unit.visibility().value()).includes(tile)
+        )
+    );
+
+/**
+ * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
+ *  sight. The rule's id is `<prefix>:unit/seen/submerged`.
+ */
+export const submergedRules = (prefix: string, game: SubmergedGame): Seen[] => [
+  new Seen(
+    `${prefix}:unit/seen/submerged`,
+    new Criterion(
+      (unit: Unit): boolean => submergedVessel(unit, game) !== null
+    ),
+    new Effect((unit: Unit, player: Player): boolean =>
+      detects(player, unit.tile(), game.units)
+    )
+  ),
+];
+
+export default submergedRules;

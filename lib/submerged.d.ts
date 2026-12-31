@@ -1,0 +1,32 @@
+import Game from '@civ-clone/core-game/Game';
+import Player from '@civ-clone/core-player/Player';
+import Seen from '../Rules/Seen';
+import Tile from '@civ-clone/core-world/Tile';
+import Unit from '@civ-clone/core-unit/Unit';
+/** What the rules here read. */
+export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
+/** How far off a detector is looked for: no unit sees further than two tiles, and a modifier may add another. */
+export declare const FURTHEST_SIGHT = 3;
+/**
+ * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
+ *  anybody to see.
+ */
+export declare const submergedVessel: (
+  unit: Unit,
+  { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>
+) => Unit | null;
+/** Whether a unit of `player`'s that detects what is submerged has `tile` in sight. */
+export declare const detects: (
+  player: Player,
+  tile: Tile,
+  units: Pick<Game['units'], 'getByTile'>
+) => boolean;
+/**
+ * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
+ *  sight. The rule's id is `<prefix>:unit/seen/submerged`.
+ */
+export declare const submergedRules: (
+  prefix: string,
+  game: SubmergedGame
+) => Seen[];
+export default submergedRules;
