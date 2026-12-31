@@ -17,6 +17,23 @@ export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
  */
 export const FURTHEST_SIGHT = 3;
 
+// What `unit` is aboard. `getByUnit` is quick, but throws for a unit listed twice, where a page would get no tile at all for
+//  it; `getBy` goes through every one.
+const carrierOf = (
+  unit: Unit,
+  transports: SubmergedGame['transports']
+): Unit | null => {
+  if (!transports.hasUnit(unit)) {
+    return null;
+  }
+
+  try {
+    return transports.getByUnit(unit).transport() as unknown as Unit;
+  } catch (error) {
+    return transports.getBy('unit', unit)[0].transport() as unknown as Unit;
+  }
+};
+
 /**
  * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
  *  anybody to see.
@@ -25,12 +42,7 @@ export const submergedVessel = (
   unit: Unit,
   { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>
 ): Unit | null => {
-  // Not `getByUnit`, which throws for a unit listed twice, where a page would get no tile at all for it.
-  //  `hasUnit` first, as `getBy` goes through every one.
-  const [manifest] = transports.hasUnit(unit)
-      ? transports.getBy('unit', unit)
-      : [],
-    vessel = (manifest?.transport() ?? unit) as unknown as Unit;
+  const vessel = carrierOf(unit, transports) ?? unit;
 
   // Where the unit is, as its vessel goes into port, or puts to sea, just before it does.
   return vessel.hasTrait(Submerged) && cities.getByTile(unit.tile()) === null

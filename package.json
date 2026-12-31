@@ -26,6 +26,10 @@
     "ts:compile": "tsc --build tsconfig.json"
   },
   "devDependencies": {
+    "@civ-clone/core-terrain": "^0.1.4",
+    "@civ-clone/core-unit-transport": "^0.1.10",
+    "@civ-clone/core-world-generator": "^0.1.14",
+    "@civ-clone/core-yield": "^0.1.6",
     "@types/chai": "^4.3.4",
     "@types/mocha": "^10.0.1",
     "@types/node": "^18.15.0",
@@ -33,10 +37,7 @@
     "mocha": "^10.2.0",
     "prettier": "^2.8.8",
     "ts-mocha": "^10.0.0",
-    "typescript": "^4.9.5",
-    "@civ-clone/core-terrain": "^0.1.4",
-    "@civ-clone/core-world-generator": "^0.1.14",
-    "@civ-clone/core-yield": "^0.1.6"
+    "typescript": "^4.9.5"
   },
   "dependencies": {
     "@civ-clone/base-unit-trait-detects-submerged": "^0.1.0",

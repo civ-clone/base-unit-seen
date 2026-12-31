@@ -173,6 +173,12 @@ describe('seen', (): void => {
     // Four tiles is further than is looked, but three isn't.
     unit(Plane, third, 4, 5);
     expect(seen(third)).to.equal(false);
+
+    // Unless the rules say to look further.
+    const [further] = submergedRules('further', game, 4);
+
+    expect(further.process(diver, third)).to.equal(true);
+
     unit(Plane, third, 3, 5);
     expect(seen(third)).to.equal(true);
   });
