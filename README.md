@@ -16,11 +16,11 @@ game.rules.register(...submergedRules('civ3-unit', game));
 isSeenBy(unit, player, game.rules);
 ```
 
-- `submergedRules(prefix, game)` hides what has the `Submerged` trait, and whatever it carries, from anybody without a
+- `submergedRules(prefix, game, furthest = 3)` hides what has the `Submerged` trait, and whatever it carries, from anybody without a
   `DetectsSubmerged` unit that has its tile in sight. In a city it's in port, where anybody sees it. That last is my own
-  choice.
+  choice. A detector finds nothing further off than `furthest` tiles, however far it sees.
 - `hidesUnits(rules)` is a cheap question to ask first, where nothing is ever hidden. `mayGoUnseen(unit, player, rules)`
-  is whether a unit is of a kind that can be hidden, seen now or not.
+  is whether a unit can be hidden from a player as it is now, seen or not.
 
 Importing the package registers nothing. It hides a unit from view and no more: what a unit may do on a tile, and what
 computer players know, are for the rules and their strategies.
