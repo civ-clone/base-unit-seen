@@ -7,7 +7,10 @@ import Unit from '@civ-clone/core-unit/Unit';
 export const hidesUnits = (rules: Pick<RuleRegistry, 'get'>): boolean =>
   rules.get(Seen).length > 0;
 
-/** Whether `unit` is of a kind that `player` might not see, whether or not they see it now. Never their own. */
+/**
+ * Whether `unit` is one `player` might not see, as it is now (a submarine at sea, but not one in port), whether or not they
+ *  do. Never their own. Not to be kept, as it changes with where the unit is.
+ */
 export const mayGoUnseen = (
   unit: Unit,
   player: Player,

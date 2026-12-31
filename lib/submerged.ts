@@ -11,7 +11,10 @@ import Unit from '@civ-clone/core-unit/Unit';
 /** What the rules here read. */
 export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
 
-/** How far off a detector is looked for: no unit sees further than two tiles, and a modifier may add another. */
+/**
+ * How far off a detector is looked for, unless the rules say: one that sees further finds nothing past it. The rules I know
+ *  have units see two tiles, and an add-on one more.
+ */
 export const FURTHEST_SIGHT = 3;
 
 /**
@@ -22,11 +25,15 @@ export const submergedVessel = (
   unit: Unit,
   { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>
 ): Unit | null => {
-  const vessel = transports.hasUnit(unit)
-    ? (transports.getByUnit(unit).transport() as unknown as Unit)
-    : unit;
+  // Not `getByUnit`, which throws for a unit listed twice, where a page would get no tile at all for it.
+  //  `hasUnit` first, as `getBy` goes through every one.
+  const [manifest] = transports.hasUnit(unit)
+      ? transports.getBy('unit', unit)
+      : [],
+    vessel = (manifest?.transport() ?? unit) as unknown as Unit;
 
-  return vessel.hasTrait(Submerged) && cities.getByTile(vessel.tile()) === null
+  // Where the unit is, as its vessel goes into port, or puts to sea, just before it does.
+  return vessel.hasTrait(Submerged) && cities.getByTile(unit.tile()) === null
     ? vessel
     : null;
 };
@@ -35,10 +42,11 @@ export const submergedVessel = (
 export const detects = (
   player: Player,
   tile: Tile,
-  units: Pick<Game['units'], 'getByTile'>
+  units: Pick<Game['units'], 'getByTile'>,
+  furthest: number = FURTHEST_SIGHT
 ): boolean =>
   tile
-    .getSurroundingArea(FURTHEST_SIGHT)
+    .getSurroundingArea(furthest)
     .entries()
     .some((other: Tile) =>
       units
@@ -55,14 +63,18 @@ export const detects = (
  * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
  *  sight. The rule's id is `<prefix>:unit/seen/submerged`.
  */
-export const submergedRules = (prefix: string, game: SubmergedGame): Seen[] => [
+export const submergedRules = (
+  prefix: string,
+  game: SubmergedGame,
+  furthest: number = FURTHEST_SIGHT
+): Seen[] => [
   new Seen(
     `${prefix}:unit/seen/submerged`,
     new Criterion(
       (unit: Unit): boolean => submergedVessel(unit, game) !== null
     ),
     new Effect((unit: Unit, player: Player): boolean =>
-      detects(player, unit.tile(), game.units)
+      detects(player, unit.tile(), game.units, furthest)
     )
   ),
 ];

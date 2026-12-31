@@ -9,6 +9,7 @@ import Seen from '../Rules/Seen';
 import Submerged from '@civ-clone/base-unit-trait-submerged/Submerged';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Unit from '@civ-clone/core-unit/Unit';
+import TransportManifest from '@civ-clone/core-unit-transport/TransportManifest';
 import UnitTraits, { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 import { Visibility } from '@civ-clone/core-unit/Yields';
 import { Water } from '@civ-clone/core-terrain/Types';
@@ -32,6 +33,7 @@ class SeaGenerator extends Generator {
 class Boat extends Unit {}
 class Diver extends Unit {}
 class Hunter extends Unit {}
+class Plane extends Unit {}
 
 const setUp = async (registered = true) => {
   const game = new Game(),
@@ -53,6 +55,7 @@ const setUp = async (registered = true) => {
     ...([
       ...unitTraits('test', Diver, Submerged, DetectsSubmerged),
       ...unitTraits('test', Hunter, DetectsSubmerged),
+      ...unitTraits('test', Plane, DetectsSubmerged),
     ] as UnitTraits[]),
     new UnitYield(
       'test:visibility',
@@ -60,7 +63,9 @@ const setUp = async (registered = true) => {
         (_unit: Unit, unitYield: Yield) => unitYield instanceof Visibility
       ),
       new Effect((made: Unit, unitYield: Yield) =>
-        unitYield.set(made instanceof Hunter ? 2 : 1)
+        unitYield.set(
+          made instanceof Plane ? 4 : made instanceof Hunter ? 2 : 1
+        )
       )
     )
   );
@@ -126,16 +131,24 @@ describe('seen', (): void => {
     const { game, player, rival, unit, world } = await setUp(),
       diver = unit(Diver, rival, 5, 5),
       missile = unit(Boat, rival, 5, 5),
-      transports = {
-        hasUnit: (what: Unit) => what === missile,
-        getByUnit: () => ({ transport: () => diver }),
-      };
+      load = (): void =>
+        game.transports.register(
+          new TransportManifest(diver as any, missile, diver.tile())
+        ),
+      seen = (): boolean[] =>
+        [diver, missile].map((what) => isSeenBy(what, player, game.rules));
 
-    game.rules.register(
-      ...submergedRules('carried', { ...game, transports } as any)
-    );
+    expect(seen()).to.deep.equal([false, true]);
+    load();
+    expect(seen()).to.deep.equal([false, false]);
+    // Listed twice, it's still hidden, and nothing fails.
+    load();
+    expect(seen()).to.deep.equal([false, false]);
 
-    expect(isSeenBy(missile, player, game.rules)).to.equal(false);
+    const hunter = unit(Hunter, player, 5, 7);
+
+    expect(seen()).to.deep.equal([true, true]);
+    hunter.setDestroyed();
 
     const city = new City(rival, world.get(5, 5), 'Port', game.rules);
 
@@ -143,7 +156,36 @@ describe('seen', (): void => {
       game.cities.register(city);
     }
 
-    expect(isSeenBy(diver, player, game.rules)).to.equal(true);
+    expect(seen()).to.deep.equal([true, true]);
+
+    // Its cargo, still outside as it comes in.
+    missile.setTile(world.get(5, 6));
+    expect(seen()).to.deep.equal([true, false]);
+  });
+
+  it('should be found across the edge of the world, and as far off as the rules look', async (): Promise<void> => {
+    const { game, player, rival, third, unit } = await setUp(),
+      diver = unit(Diver, rival, 0, 5),
+      seen = (who: Player): boolean => isSeenBy(diver, who, game.rules);
+
+    unit(Hunter, player, 14, 4);
+    expect(seen(player)).to.equal(true);
+    // Four tiles is further than is looked, but three isn't.
+    unit(Plane, third, 4, 5);
+    expect(seen(third)).to.equal(false);
+    unit(Plane, third, 3, 5);
+    expect(seen(third)).to.equal(true);
+  });
+
+  it('should never hide a unit from its own player', async (): Promise<void> => {
+    const { game, player, unit } = await setUp();
+
+    game.rules.register(
+      new Seen('test:never', new Effect((): boolean => false))
+    );
+    expect(isSeenBy(unit(Boat, player, 5, 5), player, game.rules)).to.equal(
+      true
+    );
   });
 
   it('should take every rule that applies', async (): Promise<void> => {
