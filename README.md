@@ -1,0 +1,26 @@
+# base-unit-seen
+
+Whether a player sees another player's unit, for [civ-clone](https://github.com/civ-clone).
+
+By default everybody who knows a tile sees what's on it. A rule set hides a unit with a `Seen` rule, whose `Criterion`s say
+which units can go unseen, and whose `Effect` says whether this player sees this one now. Whatever sends the game to a
+player's page asks `isSeenBy` first.
+
+```ts
+import isSeenBy from '@civ-clone/base-unit-seen/lib/seen';
+import submergedRules from '@civ-clone/base-unit-seen/lib/submerged';
+
+// Submarines, seen at sea only by whoever has a unit that detects them with them in sight.
+game.rules.register(...submergedRules('civ3-unit', game));
+
+isSeenBy(unit, player, game.rules);
+```
+
+- `submergedRules(prefix, game)` hides what has the `Submerged` trait, and whatever it carries, from anybody without a
+  `DetectsSubmerged` unit that has its tile in sight. In a city it's in port, where anybody sees it. That last is my own
+  choice.
+- `hidesUnits(rules)` is a cheap question to ask first, where nothing is ever hidden. `mayGoUnseen(unit, player, rules)`
+  is whether a unit is of a kind that can be hidden, seen now or not.
+
+Importing the package registers nothing. It hides a unit from view and no more: what a unit may do on a tile, and what
+computer players know, are for the rules and their strategies.
