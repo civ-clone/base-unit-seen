@@ -3,13 +3,10 @@ import Player from '@civ-clone/core-player/Player';
 import Seen from '../Rules/Seen';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
+import { FURTHEST_SIGHT, HiddenGame } from './hidden';
 /** What the rules here read. */
-export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
-/**
- * How far off a detector is looked for, unless the rules say: one that sees further finds nothing past it. The rules I know
- *  have units see two tiles, and an add-on one more.
- */
-export declare const FURTHEST_SIGHT = 3;
+export type SubmergedGame = HiddenGame;
+export { FURTHEST_SIGHT };
 /**
  * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
  *  anybody to see. On `tile`, where the unit is unless given.
