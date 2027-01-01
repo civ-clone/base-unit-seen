@@ -19,6 +19,7 @@ import { Yield as UnitYield } from '@civ-clone/core-unit/Rules/Yield';
 import Yield from '@civ-clone/core-yield/Yield';
 import { expect } from 'chai';
 import { hidesUnits, isSeenBy, mayGoUnseen } from '../lib/seen';
+import { carrierOf, hiddenRules } from '../lib/hidden';
 import { submergedRules } from '../lib/submerged';
 import { unitsSeenBy } from '../lib/view';
 
@@ -274,5 +275,69 @@ describe('seen', (): void => {
     unit(Hunter, player, 6, 5);
     expect(all(there())).to.deep.equal(all([diver, boat]));
     expect(known.entries().length).to.equal(3);
+  });
+
+  it('should be as the rules have it, for any other way of hiding', async (): Promise<void> => {
+    const { game, player, rival, third, unit } = await setUp(false),
+      boat = unit(Boat, rival, 5, 5),
+      seen = (who: Player): boolean => isSeenBy(boat, who, game.rules);
+
+    game.rules.register(
+      ...hiddenRules('test:unit/seen/kind', game, {
+        // Each kind finds only its own.
+        hiddenBy: (unit) => (unit instanceof Hunter ? null : unit),
+        finds: (by, hider) => by.sourceClass() === hider.sourceClass(),
+        found: (hider, who) => hider === boat && who === third,
+      })
+    );
+
+    expect(mayGoUnseen(boat, player, game.rules)).to.equal(true);
+    unit(Diver, player, 5, 6);
+    expect([seen(player), seen(rival), seen(third)]).to.deep.equal([
+      false,
+      true,
+      true,
+    ]);
+
+    const other = unit(Boat, player, 5, 8);
+
+    // It sees no further than the next tile.
+    expect(seen(player)).to.equal(false);
+    other.setTile(boat.tile().getNeighbour('s'));
+    expect(seen(player)).to.equal(true);
+    expect(mayGoUnseen(unit(Hunter, rival, 9, 9), player, game.rules)).to.equal(
+      false
+    );
+  });
+
+  it('should hide what’s aboard only where the rules ask what carries it', async (): Promise<void> => {
+    const { game, player, rival, unit } = await setUp(false),
+      boat = unit(Boat, rival, 5, 5),
+      diver = unit(Diver, rival, 5, 5);
+
+    game.transports.register(
+      new TransportManifest(boat as never, diver, diver.tile())
+    );
+    game.rules.register(
+      ...hiddenRules('test:unit/seen/kind', game, {
+        hiddenBy: (unit) => {
+          const hider = carrierOf(unit, game.transports) ?? unit;
+
+          return hider instanceof Boat ? hider : null;
+        },
+        finds: (by) => by instanceof Plane,
+        furthest: 1,
+      })
+    );
+
+    const seen = (): boolean[] =>
+      [boat, diver].map((each) => isSeenBy(each, player, game.rules));
+
+    expect(seen()).to.deep.equal([false, false]);
+    // Looked for no further off than the next tile, however far it sees.
+    unit(Plane, player, 5, 7);
+    expect(seen()).to.deep.equal([false, false]);
+    unit(Plane, player, 5, 6);
+    expect(seen()).to.deep.equal([true, true]);
   });
 });

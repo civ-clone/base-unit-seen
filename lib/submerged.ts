@@ -1,38 +1,22 @@
-import Criterion from '@civ-clone/core-rule/Criterion';
 import DetectsSubmerged from '@civ-clone/base-unit-trait-detects-submerged/DetectsSubmerged';
-import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import Seen from '../Rules/Seen';
 import Submerged from '@civ-clone/base-unit-trait-submerged/Submerged';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
+import {
+  FURTHEST_SIGHT,
+  HiddenGame,
+  carrierOf,
+  findsOn,
+  hiddenRules,
+} from './hidden';
 
 /** What the rules here read. */
-export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
+export type SubmergedGame = HiddenGame;
 
-/**
- * How far off a detector is looked for, unless the rules say: one that sees further finds nothing past it. The rules I know
- *  have units see two tiles, and an add-on one more.
- */
-export const FURTHEST_SIGHT = 3;
-
-// What `unit` is aboard. `getByUnit` is quick, but throws for a unit listed twice, where a page would get no tile at all for
-//  it; `getBy` goes through every one.
-const carrierOf = (
-  unit: Unit,
-  transports: SubmergedGame['transports']
-): Unit | null => {
-  if (!transports.hasUnit(unit)) {
-    return null;
-  }
-
-  try {
-    return transports.getByUnit(unit).transport() as unknown as Unit;
-  } catch (error) {
-    return transports.getBy('unit', unit)[0].transport() as unknown as Unit;
-  }
-};
+export { FURTHEST_SIGHT };
 
 /**
  * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
@@ -58,19 +42,13 @@ export const detects = (
   units: Pick<Game['units'], 'getByTile'>,
   furthest: number = FURTHEST_SIGHT
 ): boolean =>
-  tile
-    .getSurroundingArea(furthest)
-    .entries()
-    .some((other: Tile) =>
-      units
-        .getByTile(other)
-        .some(
-          (unit: Unit) =>
-            unit.player() === player &&
-            unit.hasTrait(DetectsSubmerged) &&
-            other.getSurroundingArea(unit.visibility().value()).includes(tile)
-        )
-    );
+  findsOn(
+    player,
+    tile,
+    units,
+    (unit) => unit.hasTrait(DetectsSubmerged),
+    furthest
+  );
 
 /**
  * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
@@ -82,19 +60,12 @@ export const submergedRules = (
   game: SubmergedGame,
   furthest: number = FURTHEST_SIGHT,
   found: (vessel: Unit, player: Player, tile: Tile) => boolean = () => false
-): Seen[] => [
-  new Seen(
-    `${prefix}:unit/seen/submerged`,
-    new Criterion(
-      (unit: Unit, _player: Player, tile: Tile = unit.tile()): boolean =>
-        submergedVessel(unit, game, tile) !== null
-    ),
-    new Effect(
-      (unit: Unit, player: Player, tile: Tile = unit.tile()): boolean =>
-        detects(player, tile, game.units, furthest) ||
-        found(submergedVessel(unit, game, tile)!, player, tile)
-    )
-  ),
-];
+): Seen[] =>
+  hiddenRules(`${prefix}:unit/seen/submerged`, game, {
+    hiddenBy: (unit, tile) => submergedVessel(unit, game, tile),
+    finds: (by) => by.hasTrait(DetectsSubmerged),
+    furthest,
+    found,
+  });
 
 export default submergedRules;
