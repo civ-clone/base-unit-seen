@@ -36,16 +36,17 @@ const carrierOf = (
 
 /**
  * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
- *  anybody to see.
+ *  anybody to see. On `tile`, where the unit is unless given.
  */
 export const submergedVessel = (
   unit: Unit,
-  { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>
+  { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>,
+  tile: Tile = unit.tile()
 ): Unit | null => {
   const vessel = carrierOf(unit, transports) ?? unit;
 
   // Where the unit is, as its vessel goes into port, or puts to sea, just before it does.
-  return vessel.hasTrait(Submerged) && cities.getByTile(unit.tile()) === null
+  return vessel.hasTrait(Submerged) && cities.getByTile(tile) === null
     ? vessel
     : null;
 };
@@ -80,17 +81,18 @@ export const submergedRules = (
   prefix: string,
   game: SubmergedGame,
   furthest: number = FURTHEST_SIGHT,
-  found: (vessel: Unit, player: Player) => boolean = () => false
+  found: (vessel: Unit, player: Player, tile: Tile) => boolean = () => false
 ): Seen[] => [
   new Seen(
     `${prefix}:unit/seen/submerged`,
     new Criterion(
-      (unit: Unit): boolean => submergedVessel(unit, game) !== null
+      (unit: Unit, _player: Player, tile: Tile = unit.tile()): boolean =>
+        submergedVessel(unit, game, tile) !== null
     ),
     new Effect(
-      (unit: Unit, player: Player): boolean =>
-        detects(player, unit.tile(), game.units, furthest) ||
-        found(submergedVessel(unit, game)!, player)
+      (unit: Unit, player: Player, tile: Tile = unit.tile()): boolean =>
+        detects(player, tile, game.units, furthest) ||
+        found(submergedVessel(unit, game, tile)!, player, tile)
     )
   ),
 ];

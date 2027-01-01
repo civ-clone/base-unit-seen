@@ -9,6 +9,7 @@ import Seen from '../Rules/Seen';
 import Submerged from '@civ-clone/base-unit-trait-submerged/Submerged';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Unit from '@civ-clone/core-unit/Unit';
+import Tile from '@civ-clone/core-world/Tile';
 import TransportManifest from '@civ-clone/core-unit-transport/TransportManifest';
 import UnitTraits, { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 import { Visibility } from '@civ-clone/core-unit/Yields';
@@ -223,6 +224,23 @@ describe('seen', (): void => {
     expect(
       [player, third].map((by) => isSeenBy(diver, by, game.rules))
     ).to.deep.equal([true, false]);
+  });
+
+  it('should be told of where it was before it moved', async (): Promise<void> => {
+    const { game, player, rival, unit, world } = await setUp(),
+      diver = unit(Diver, rival, 5, 5),
+      from = diver.tile(),
+      to = world.get(5, 6),
+      seen = (tile?: Tile): boolean =>
+        isSeenBy(diver, player, game.rules, tile);
+
+    game.cities.register(new City(rival, to, 'Port', game.rules));
+    diver.setTile(to);
+    expect([seen(), seen(from)]).to.deep.equal([true, false]);
+
+    // By what they have in sight now.
+    unit(Hunter, player, 6, 5);
+    expect([seen(), seen(from)]).to.deep.equal([true, true]);
   });
 
   it('should leave what a player does not see out of the units as they know them', async (): Promise<void> => {
