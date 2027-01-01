@@ -73,20 +73,24 @@ export const detects = (
 
 /**
  * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
- *  sight. The rule's id is `<prefix>:unit/seen/submerged`.
+ *  sight, or has `found` it where it is some other way: by running into it, say. The rule's id is
+ *  `<prefix>:unit/seen/submerged`.
  */
 export const submergedRules = (
   prefix: string,
   game: SubmergedGame,
-  furthest: number = FURTHEST_SIGHT
+  furthest: number = FURTHEST_SIGHT,
+  found: (vessel: Unit, player: Player) => boolean = () => false
 ): Seen[] => [
   new Seen(
     `${prefix}:unit/seen/submerged`,
     new Criterion(
       (unit: Unit): boolean => submergedVessel(unit, game) !== null
     ),
-    new Effect((unit: Unit, player: Player): boolean =>
-      detects(player, unit.tile(), game.units, furthest)
+    new Effect(
+      (unit: Unit, player: Player): boolean =>
+        detects(player, unit.tile(), game.units, furthest) ||
+        found(submergedVessel(unit, game)!, player)
     )
   ),
 ];

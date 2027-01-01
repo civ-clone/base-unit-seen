@@ -19,8 +19,11 @@ isSeenBy(unit, player, game.rules);
 - `submergedRules(prefix, game, furthest = 3)` hides what has the `Submerged` trait, and whatever it carries, from anybody without a
   `DetectsSubmerged` unit that has its tile in sight. In a city it's in port, where anybody sees it. That last is my own
   choice. A detector finds nothing further off than `furthest` tiles, however far it sees.
+  A fourth argument, `found(vessel, player)`, says who knows of one some other way, by having run into it, say.
+- `unitsSeenBy(units, rules, viewer)` is a unit registry as `viewer()` knows it, for whatever decides something on a player's
+  behalf: the orders a unit is offered, or a computer player.
 - `hidesUnits(rules)` is a cheap question to ask first, where nothing is ever hidden. `mayGoUnseen(unit, player, rules)`
   is whether a unit can be hidden from a player as it is now, seen or not.
 
-Importing the package registers nothing. It hides a unit from view and no more: what a unit may do on a tile, and what
-computer players know, are for the rules and their strategies.
+Importing the package registers nothing. What a unit may do on a tile with a hidden one on it is for the
+rules.

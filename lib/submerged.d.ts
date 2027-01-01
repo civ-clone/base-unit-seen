@@ -27,11 +27,13 @@ export declare const detects: (
 ) => boolean;
 /**
  * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
- *  sight. The rule's id is `<prefix>:unit/seen/submerged`.
+ *  sight, or has `found` it where it is some other way: by running into it, say. The rule's id is
+ *  `<prefix>:unit/seen/submerged`.
  */
 export declare const submergedRules: (
   prefix: string,
   game: SubmergedGame,
-  furthest?: number
+  furthest?: number,
+  found?: (vessel: Unit, player: Player) => boolean
 ) => Seen[];
 export default submergedRules;
