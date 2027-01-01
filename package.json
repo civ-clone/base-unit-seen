@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-unit-seen",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Whether a player sees another's unit in civ-clone, and submarines that only what detects them does.",
   "main": "index.js",
   "files": [

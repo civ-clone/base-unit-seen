@@ -17,4 +17,5 @@ Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./Rules/Seen"), exports);
 __exportStar(require("./lib/seen"), exports);
 __exportStar(require("./lib/submerged"), exports);
+__exportStar(require("./lib/view"), exports);
 //# sourceMappingURL=index.js.map

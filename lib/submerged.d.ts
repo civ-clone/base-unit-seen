@@ -12,11 +12,12 @@ export type SubmergedGame = Pick<Game, 'cities' | 'transports' | 'units'>;
 export declare const FURTHEST_SIGHT = 3;
 /**
  * What hides `unit`: itself, or the vessel it's aboard, where that is `Submerged` and at sea. In a city it's in port, for
- *  anybody to see.
+ *  anybody to see. On `tile`, where the unit is unless given.
  */
 export declare const submergedVessel: (
   unit: Unit,
-  { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>
+  { cities, transports }: Pick<SubmergedGame, 'cities' | 'transports'>,
+  tile?: Tile
 ) => Unit | null;
 /** Whether a unit of `player`'s that detects what is submerged has `tile` in sight. */
 export declare const detects: (
@@ -27,11 +28,13 @@ export declare const detects: (
 ) => boolean;
 /**
  * What is `Submerged`, and whatever it carries, is seen at sea only by whoever has a unit that `DetectsSubmerged` with it in
- *  sight. The rule's id is `<prefix>:unit/seen/submerged`.
+ *  sight, or has `found` it where it is some other way: by running into it, say. The rule's id is
+ *  `<prefix>:unit/seen/submerged`.
  */
 export declare const submergedRules: (
   prefix: string,
   game: SubmergedGame,
-  furthest?: number
+  furthest?: number,
+  found?: (vessel: Unit, player: Player, tile: Tile) => boolean
 ) => Seen[];
 export default submergedRules;
